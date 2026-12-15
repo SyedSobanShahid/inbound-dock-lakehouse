@@ -60,7 +60,35 @@ Everything lands in `<your workspace catalog>.inbound_ops`. To start over, set `
 
 ## Results
 
-_To be filled in from the Databricks run: model card (`gold_model_card`) and the what-if summary (`gold_whatif_summary`)._
+From a full run on Databricks Free Edition (serverless), December 15, 2026. Synthetic data, so these numbers show the method working, not a real warehouse's results.
+
+**Data foundation (notebook 01)**
+
+| Check | Rows |
+|---|---|
+| Bronze appointment rows (as delivered, incl. amendments) | 3,422 |
+| Silver appointments after de-duplication | 3,322 |
+| Quarantined: missing carrier / bad scheduled time / bad pallet count | 12 / 11 / 11 |
+| Truck visits with an arrival · no-shows | 3,250 · 72 |
+| Put-away tasks · receiving exceptions | 19,331 · 618 |
+
+**Wait-risk model (notebook 02)**, test set = last 3 weeks, long-wait base rate 18%
+
+| Model | Result |
+|---|---|
+| Champion | logistic regression, `workspace.inbound_ops.wait_risk_model` v1 |
+| ROC-AUC · PR-AUC | 0.855 · 0.650 |
+| Long waits caught by reviewing the riskiest 20% of bookings | 65% |
+
+Logistic regression beat gradient boosting: the signal is mostly additive (door crowding, hour, carrier lateness) and the data is small.
+
+**Tomorrow's plan (notebook 03)**: 52 bookings, 6 suggested moves, checked with 1,000 paired Monte Carlo replays
+
+| Metric | As booked | With moves | Improvement (95% interval) |
+|---|---|---|---|
+| Average wait | 11.2 min | 5.4 min | 5.7 min (2.8 to 9.0) |
+| 90th-percentile wait | 41.2 min | 23.1 min | 18.1 min (3.9 to 35.4) |
+| Trucks waiting over 30 min | 8.3 | 4.1 | 4.2 (2.0 to 6.0) |
 
 ## Design choices
 
